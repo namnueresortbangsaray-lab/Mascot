@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07110d" />
+  <meta name="description" content="เดโมโลโก้แมว AI แบบ SVG ที่เปลี่ยนสี สีหน้า และอนิเมชันตามสถานะของระบบ" />
+  <title>AI Control Cat — Animated States</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #07110d;
+      color: #effff6;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 50% 26%, rgba(0, 255, 128, .12), transparent 28rem),
+        radial-gradient(circle at 10% 90%, rgba(0, 138, 72, .09), transparent 32rem),
+        #07110d;
+    }
+
+    button { font: inherit; }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 44px 0 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      color: #66f5aa;
+      font-size: .88rem;
+      font-weight: 760;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: currentColor;
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 780px;
+      font-size: clamp(2rem, 5vw, 4.7rem);
+      line-height: .96;
+      letter-spacing: -.055em;
+    }
+
+    .lede {
+      max-width: 670px;
+      margin: 18px 0 0;
+      color: #a7b8af;
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+
+    .auto-toggle {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 9px 13px;
+      border: 1px solid #244238;
+      border-radius: 999px;
+      background: rgba(11, 30, 23, .72);
+      color: #d9e7df;
+      cursor: pointer;
+    }
+
+    .toggle-track {
+      width: 38px;
+      height: 22px;
+      padding: 3px;
+      border-radius: 999px;
+      background: #283a33;
+      transition: background .2s ease;
+    }
+
+    .toggle-thumb {
+      display: block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: white;
+      transition: transform .2s ease;
+    }
+
+    .auto-toggle[aria-pressed="true"] .toggle-track { background: #06df76; }
+    .auto-toggle[aria-pressed="true"] .toggle-thumb { transform: translateX(16px); }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(300px, .72fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .panel {
+      border: 1px solid rgba(105, 157, 131, .2);
+      border-radius: 30px;
+      background: linear-gradient(145deg, rgba(16, 40, 30, .82), rgba(8, 20, 15, .88));
+      box-shadow: 0 28px 80px rgba(0, 0, 0, .26), inset 0 1px rgba(255, 255, 255, .03);
+      backdrop-filter: blur(18px);
+    }
+
+    .stage {
+      position: relative;
+      min-height: 620px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      padding: 74px 28px 100px;
+      isolation: isolate;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 13%;
+      z-index: -1;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--aura, rgba(0, 255, 128, .14)), transparent 66%);
+      filter: blur(18px);
+      transition: background .45s ease;
+    }
+
+    .state-pill {
+      position: absolute;
+      top: 22px;
+      left: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 13px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .22);
+      color: #dce9e2;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .state-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 15px var(--accent);
+      transition: background .3s ease, box-shadow .3s ease;
+    }
+
+    #mascot {
+      width: min(100%, 500px);
+      height: auto;
+      overflow: visible;
+      color: var(--accent);
+      filter: drop-shadow(0 18px 35px rgba(0,0,0,.38));
+    }
+
+    #mascot[data-state="idle"] {
+      --accent: #12ef7d;
+      --accent-soft: #a8ffd2;
+      --structure: #0b3b27;
+      --core: #061a12;
+      --aura: rgba(18, 239, 125, .18);
+    }
+
+    #mascot[data-state="working"] {
+      --accent: #21e7ff;
+      --accent-soft: #c0faff;
+      --structure: #083943;
+      --core: #051a1e;
+      --aura: rgba(33, 231, 255, .2);
+    }
+
+    #mascot[data-state="success"] {
+      --accent: #7cff69;
+      --accent-soft: #edffe8;
+      --structure: #174711;
+      --core: #0b1f08;
+      --aura: rgba(124, 255, 105, .24);
+    }
+
+    #mascot[data-state="curious"] {
+      --accent: #ffd34f;
+      --accent-soft: #fff2b7;
+      --structure: #4b3a08;
+      --core: #211a04;
+      --aura: rgba(255, 211, 79, .22);
+    }
+
+    #mascot[data-state="warning"] {
+      --accent: #ff9d2f;
+      --accent-soft: #ffe0b8;
+      --structure: #54300b;
+      --core: #251404;
+      --aura: rgba(255, 157, 47, .22);
+    }
+
+    #mascot[data-state="error"] {
+      --accent: #ff455d;
+      --accent-soft: #ffd0d6;
+      --structure: #54131c;
+      --core: #25080c;
+      --aura: rgba(255, 69, 93, .28);
+    }
+
+    #mascot[data-state="sleepy"] {
+      --accent: #b98cff;
+      --accent-soft: #eadcff;
+      --structure: #352257;
+      --core: #160c28;
+      --aura: rgba(185, 140, 255, .2);
+    }
+
+    .structure,
+    .connector,
+    .node-shell,
+    .core-shell {
+      stroke: var(--structure);
+      transition: stroke .35s ease, fill .35s ease;
+    }
+
+    .structure,
+    .connector { fill: none; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; }
+    .connector { stroke-width: 14; }
+    .node-shell { fill: var(--core); stroke-width: 12; }
+    .node-light { fill: var(--accent); transition: fill .35s ease; }
+    .core-shell { fill: var(--core); stroke-width: 16; }
+    .ring-track { fill: none; stroke: var(--structure); stroke-width: 33; }
+    .ring-energy {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 24;
+      stroke-linecap: butt;
+      stroke-dasharray: 92 33;
+      transform-origin: 256px 256px;
+      transition: stroke .35s ease;
+    }
+    .ring-highlight { fill: none; stroke: var(--accent-soft); stroke-width: 24; stroke-dasharray: 30 610; transform: rotate(-42deg); transform-origin: 256px 256px; }
+
+    .cat-head { fill: var(--core); }
+    .cat-line { fill: none; stroke: var(--accent-soft); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; transition: stroke .35s ease; }
+    .cat-separator { fill: none; stroke: var(--core); stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; transition: stroke .35s ease; }
+    .face-line { fill: none; stroke: var(--accent-soft); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; transition: stroke .35s ease; }
+    .face-fill { fill: var(--accent-soft); transition: fill .35s ease; }
+    .ear-inner { fill: var(--accent); opacity: .42; }
+    .tail { transform-origin: 324px 238px; }
+    .ear-left { transform-origin: 207px 224px; }
+    .ear-right { transform-origin: 303px 224px; }
+    .cat-body { transform-origin: 256px 258px; }
+
+    .expression { display: none; }
+    [data-state="idle"] .expr-idle,
+    [data-state="working"] .expr-working,
+    [data-state="success"] .expr-success,
+    [data-state="curious"] .expr-curious,
+    [data-state="warning"] .expr-warning,
+    [data-state="error"] .expr-error,
+    [data-state="sleepy"] .expr-sleepy { display: block; }
+
+    .particle { opacity: 0; transform-box: fill-box; transform-origin: center; }
+    [data-state="success"] .particle-success { animation: sparkle 1.4s ease-in-out infinite; }
+    [data-state="error"] .particle-error { animation: errorSpark .72s ease-in-out infinite; }
+    [data-state="sleepy"] .particle-sleepy { animation: driftUp 2.8s ease-in-out infinite; }
+    [data-state="curious"] .particle-curious { animation: bob 1.5s ease-in-out infinite; }
+
+    .node { transform-box: fill-box; transform-origin: center; }
+    .n2 { animation-delay: -.18s !important; }
+    .n3 { animation-delay: -.36s !important; }
+    .n4 { animation-delay: -.54s !important; }
+    .n5 { animation-delay: -.72s !important; }
+    .n6 { animation-delay: -.9s !important; }
+
+    [data-state="idle"] { animation: float 3.8s ease-in-out infinite; }
+    [data-state="idle"] .node { animation: breathe 2.4s ease-in-out infinite; }
+    [data-state="idle"] .tail { animation: tailCalm 2.3s ease-in-out infinite; }
+    [data-state="idle"] .eye-idle { animation: blink 4.6s infinite; transform-origin: center; }
+
+    [data-state="working"] .ring-energy { animation: spin 1.2s linear infinite; }
+    [data-state="working"] .node { animation: nodeChase 1.1s ease-in-out infinite; }
+    [data-state="working"] .tail { animation: tailWork .58s ease-in-out infinite; }
+    [data-state="working"] .ear-left { animation: earListen .8s ease-in-out infinite alternate; }
+    [data-state="working"] .ear-right { animation: earListen .8s -.4s ease-in-out infinite alternate-reverse; }
+
+    [data-state="success"] .cat-body { animation: successBounce 1.15s cubic-bezier(.2,.9,.3,1.2) infinite; }
+    [data-state="success"] .node { animation: successPulse 1.15s ease-in-out infinite; }
+    [data-state="success"] .tail { animation: tailHappy .45s ease-in-out infinite; }
+
+    [data-state="curious"] .cat-body { animation: curiousTilt 2.2s ease-in-out infinite; }
+    [data-state="curious"] .tail { animation: tailQuestion 1.4s ease-in-out infinite; }
+    [data-state="curious"] .ear-left { transform: rotate(-11deg); }
+
+    [data-state="warning"] .ring-energy { animation: warningPulse .84s ease-in-out infinite; }
+    [data-state="warning"] .node { animation: warningPulse .84s ease-in-out infinite; }
+    [data-state="warning"] .ear-left { transform: rotate(-12deg); }
+    [data-state="warning"] .ear-right { transform: rotate(12deg); }
+    [data-state="warning"] .tail { animation: tailWarning .9s ease-in-out infinite; }
+
+    [data-state="error"] { animation: errorShake .42s linear infinite; }
+    [data-state="error"] .ring-energy { animation: errorFlash .54s steps(2,end) infinite; }
+    [data-state="error"] .node { animation: errorFlash .54s steps(2,end) infinite; }
+    [data-state="error"] .ear-left { transform: translateY(6px) rotate(-22deg); }
+    [data-state="error"] .ear-right { transform: translateY(6px) rotate(22deg); }
+    [data-state="error"] .tail { animation: tailError .34s linear infinite; }
+
+    [data-state="sleepy"] { animation: sleepyFloat 4s ease-in-out infinite; }
+    [data-state="sleepy"] .ring-energy { opacity: .55; }
+    [data-state="sleepy"] .node { animation: sleepyNode 3.4s ease-in-out infinite; }
+    [data-state="sleepy"] .tail { transform: rotate(25deg) translateY(8px); }
+    [data-state="sleepy"] .ear-left { transform: rotate(-8deg); }
+    [data-state="sleepy"] .ear-right { transform: rotate(8deg); }
+
+    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes breathe { 0%,100% { transform: scale(.96); opacity: .8; } 50% { transform: scale(1.06); opacity: 1; } }
+    @keyframes tailCalm { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(8deg); } }
+    @keyframes blink { 0%,44%,49%,100% { transform: scaleY(1); } 46%,47% { transform: scaleY(.08); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes nodeChase { 0%,100% { transform: scale(.78); opacity: .45; } 48% { transform: scale(1.12); opacity: 1; } }
+    @keyframes tailWork { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(14deg); } }
+    @keyframes earListen { to { transform: rotate(7deg) translateY(-2px); } }
+    @keyframes successBounce { 0%,100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-11px) scale(1.04); } 70% { transform: translateY(1px) scale(.99); } }
+    @keyframes successPulse { 0%,100% { transform: scale(.92); } 50% { transform: scale(1.12); } }
+    @keyframes tailHappy { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(18deg); } }
+    @keyframes curiousTilt { 0%,100% { transform: rotate(0); } 45%,65% { transform: rotate(7deg); } }
+    @keyframes tailQuestion { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(14deg) translateY(-3px); } }
+    @keyframes warningPulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+    @keyframes tailWarning { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+    @keyframes errorShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-.6deg); } 75% { transform: translateX(5px) rotate(.6deg); } }
+    @keyframes errorFlash { 0%,35% { opacity: 1; } 36%,100% { opacity: .25; } }
+    @keyframes tailError { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
+    @keyframes sleepyFloat { 0%,100% { transform: translateY(4px); } 50% { transform: translateY(-3px); } }
+    @keyframes sleepyNode { 0%,100% { opacity: .35; transform: scale(.93); } 50% { opacity: .68; transform: scale(1); } }
+    @keyframes sparkle { 0%,100% { opacity: 0; transform: scale(.25) rotate(0); } 48% { opacity: 1; transform: scale(1) rotate(45deg); } }
+    @keyframes errorSpark { 0%,100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(14deg); } }
+    @keyframes driftUp { 0% { opacity: 0; transform: translateY(12px) scale(.8); } 25%,65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1.12); } }
+    @keyframes bob { 0%,100% { opacity: .4; transform: translateY(4px); } 50% { opacity: 1; transform: translateY(-5px); } }
+
+    .stage-caption {
+      position: absolute;
+      right: 24px;
+      bottom: 22px;
+      left: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: #9db0a5;
+      font-size: .9rem;
+    }
+
+    .stage-caption strong { color: #f2fff7; }
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 24px;
+    }
+
+    .side h2 { margin: 0; font-size: 1.32rem; letter-spacing: -.02em; }
+    .side p { margin: 8px 0 0; color: #9fb0a6; line-height: 1.65; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .state-btn {
+      min-height: 62px;
+      padding: 11px 13px;
+      border: 1px solid #27483b;
+      border-radius: 15px;
+      background: rgba(11, 29, 22, .72);
+      color: #dce9e2;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .state-btn:hover { transform: translateY(-2px); border-color: #4c826c; }
+    .state-btn:focus-visible { outline: 3px solid rgba(61, 243, 145, .36); outline-offset: 2px; }
+    .state-btn[aria-pressed="true"] { border-color: var(--btn-color); background: color-mix(in srgb, var(--btn-color) 13%, #0b1d16); }
+    .state-btn span { display: block; }
+    .state-btn .btn-title { font-weight: 800; font-size: .96rem; }
+    .state-btn .btn-meta { margin-top: 3px; color: #8fa397; font-size: .8rem; }
+
+    .state-card {
+      padding: 18px;
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 18px;
+      background: rgba(0,0,0,.17);
+    }
+
+    .state-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .state-card h3 { margin: 0; font-size: 1.05rem; }
+    .code-badge { padding: 5px 8px; border-radius: 8px; background: #06130e; color: #8bf7b8; font: 700 .78rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .state-card p { margin: 9px 0 0; font-size: .92rem; }
+
+    .code-block {
+      margin: auto 0 0;
+      overflow: auto;
+      padding: 15px;
+      border: 1px solid #1c3a2e;
+      border-radius: 15px;
+      background: #04110c;
+      color: #b9f8d2;
+      font: .84rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre;
+    }
+
+    .notes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .note {
+      padding: 18px;
+      border: 1px solid rgba(102, 158, 132, .18);
+      border-radius: 20px;
+      background: rgba(9, 24, 17, .62);
+    }
+
+    .note strong { display: block; margin-bottom: 6px; }
+    .note span { color: #91a59a; line-height: 1.55; font-size: .91rem; }
+
+    @media (max-width: 860px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .demo-grid { grid-template-columns: 1fr; }
+      .stage { min-height: 560px; }
+      .notes { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .shell { width: min(100% - 20px, 1180px); padding-top: 28px; }
+      .panel { border-radius: 22px; }
+      .stage { min-height: 470px; padding-inline: 14px; }
+      .side { padding: 18px; }
+      .controls { grid-template-columns: 1fr; }
+      .stage-caption { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Living identity prototype</p>
+        <h1>โลโก้ที่มีชีวิต<br />และสื่อสารสถานะได้</h1>
+        <p class="lede">ต้นแบบ SVG ที่ขยับด้วย CSS และควบคุมด้วย JavaScript — ไม่มีไฟล์วิดีโอหรือ GIF สามารถผูกเข้ากับสถานะจริงของแอปได้โดยตรง</p>
+      </div>
+      <button class="auto-toggle" id="autoToggle" type="button" aria-pressed="false">
+        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+        เล่นอัตโนมัติ
+      </button>
+    </header>
+
+    <section class="demo-grid" aria-label="เดโมสถานะโลโก้แมว AI">
+      <div class="panel stage" id="stage">
+        <div class="state-pill"><span class="state-dot"></span><span id="pillLabel">พร้อมใช้งาน</span></div>
+
+        <svg id="mascot" data-state="idle" viewBox="0 0 512 512" role="img" aria-labelledby="mascotTitle mascotDesc">
+          <title id="mascotTitle">AI Control Cat</title>
+          <desc id="mascotDesc">โลโก้แมวศูนย์ควบคุม AI อยู่ในสถานะพร้อมใช้งาน</desc>
+
+          <path class="structure" d="M256 31 452 144v224L256 481 60 368V144Z" />
+          <g class="connectors">
+            <path class="connector" d="M256 256V92" />
+            <path class="connector" d="m256 256 142-82" />
+            <path class="connector" d="m256 256 142 82" />
+            <path class="connector" d="M256 256v164" />
+            <path class="connector" d="m256 256-142 82" />
+            <path class="connector" d="m256 256-142-82" />
+          </g>
+
+          <g class="nodes">
+            <g class="node n1"><circle class="node-shell" cx="256" cy="83" r="36" /><circle class="node-light" cx="256" cy="83" r="22" /></g>
+            <g class="node n2"><circle class="node-shell" cx="406" cy="170" r="36" /><circle class="node-light" cx="406" cy="170" r="22" /></g>
+            <g class="node n3"><circle class="node-shell" cx="406" cy="342" r="36" /><circle class="node-light" cx="406" cy="342" r="22" /></g>
+            <g class="node n4"><circle class="node-shell" cx="256" cy="429" r="36" /><circle class="node-light" cx="256" cy="429" r="22" /></g>
+            <g class="node n5"><circle class="node-shell" cx="106" cy="342" r="36" /><circle class="node-light" cx="106" cy="342" r="22" /></g>
+            <g class="node n6"><circle class="node-shell" cx="106" cy="170" r="36" /><circle class="node-light" cx="106" cy="170" r="22" /></g>
+          </g>
+
+          <circle class="core-shell" cx="256" cy="256" r="130" />
+          <circle class="ring-track" cx="256" cy="256" r="104" />
+          <circle class="ring-energy" cx="256" cy="256" r="104" />
+          <circle class="ring-highlight" cx="256" cy="256" r="104" />
+
+          <g class="cat-body">
+            <path class="cat-head" d="M176 246c0-58 36-90 80-90s80 32 80 90v31c0 49-34 77-80 77s-80-28-80-77Z" />
+            <g class="ear-left">
+              <path class="cat-separator" d="m190 230 13-53 39 31" />
+              <path class="cat-line" d="m190 230 13-53 39 31" />
+              <path class="ear-inner" d="m202 211 6-18 15 13Z" />
+            </g>
+            <g class="ear-right">
+              <path class="cat-separator" d="m322 230-13-53-39 31" />
+              <path class="cat-line" d="m322 230-13-53-39 31" />
+              <path class="ear-inner" d="m310 211-6-18-15 13Z" />
+            </g>
+            <g class="tail">
+              <path class="cat-separator" d="M324 238c29-18 41-49 28-65-10-12-26-4-21 9" />
+              <path class="cat-line" d="M324 238c29-18 41-49 28-65-10-12-26-4-21 9" />
+            </g>
+
+            <g class="expression expr-idle">
+              <g class="eye-idle"><circle class="face-fill" cx="222" cy="257" r="8" /><circle class="face-fill" cx="290" cy="257" r="8" /></g>
+              <path class="face-line" d="M238 289q18 18 36 0" />
+            </g>
+
+            <g class="expression expr-working">
+              <path class="face-line" d="M208 255h28M276 255h28" />
+              <path class="face-line" d="M244 290h24" />
+            </g>
+
+            <g class="expression expr-success">
+              <path class="face-line" d="M207 261q15-17 30 0M275 261q15-17 30 0" />
+              <path class="face-line" d="M232 286q24 31 48 0" />
+            </g>
+
+            <g class="expression expr-curious">
+              <circle class="face-line" cx="221" cy="257" r="12" />
+              <circle class="face-fill" cx="291" cy="257" r="7" />
+              <path class="face-line" d="M247 293q12-8 24 0" />
+            </g>
+
+            <g class="expression expr-warning">
+              <path class="face-line" d="m208 249 27 9m69-9-27 9" />
+              <path class="face-line" d="M240 296q16-15 32 0" />
+            </g>
+
+            <g class="expression expr-error">
+              <path class="face-line" d="m207 244 29 14m69-14-29 14" />
+              <path class="face-line" d="M231 302q25-30 50 0" />
+              <path class="face-line" d="M256 270v9" />
+            </g>
+
+            <g class="expression expr-sleepy">
+              <path class="face-line" d="M207 261q15 13 30 0M275 261q15 13 30 0" />
+              <path class="face-line" d="M249 293h14" />
+            </g>
+          </g>
+
+          <g class="particles" aria-hidden="true">
+            <path class="particle particle-success face-line" style="animation-delay:-.2s" d="m143 126 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" />
+            <path class="particle particle-success face-line" style="animation-delay:-.8s" d="m379 307 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" />
+            <path class="particle particle-error face-line" d="m132 140 18 18m0-18-18 18" />
+            <path class="particle particle-error face-line" style="animation-delay:-.35s" d="m365 344 18 18m0-18-18 18" />
+            <g class="particle particle-sleepy face-fill" style="animation-delay:-.4s"><text x="350" y="183" font-size="28" font-weight="800">Z</text></g>
+            <g class="particle particle-sleepy face-fill" style="animation-delay:-1.6s"><text x="378" y="151" font-size="20" font-weight="800">z</text></g>
+            <g class="particle particle-curious face-fill"><text x="362" y="185" font-size="40" font-weight="900">?</text></g>
+          </g>
+        </svg>
+
+        <div class="stage-caption">
+          <span><strong id="stateTitle">Idle</strong> · <span id="stateThai">พร้อมใช้งาน</span></span>
+          <span>SVG + CSS + JavaScript</span>
+        </div>
+      </div>
+
+      <aside class="panel side">
+        <div>
+          <h2>ทดลองหลายอารมณ์</h2>
+          <p>แต่ละสถานะเปลี่ยนทั้งสี สีหน้า และภาษากาย กดปุ่มเพื่อดูการตอบสนอง</p>
+        </div>
+
+        <div class="controls" id="controls">
+          <button class="state-btn" style="--btn-color:#12ef7d" data-state="idle" aria-pressed="true"><span class="btn-title">Idle</span><span class="btn-meta">ผ่อนคลาย · พร้อมใช้</span></button>
+          <button class="state-btn" style="--btn-color:#21e7ff" data-state="working" aria-pressed="false"><span class="btn-title">Working</span><span class="btn-meta">จดจ่อ · กำลังประมวลผล</span></button>
+          <button class="state-btn" style="--btn-color:#7cff69" data-state="success" aria-pressed="false"><span class="btn-title">Success</span><span class="btn-meta">ดีใจ · งานสำเร็จ</span></button>
+          <button class="state-btn" style="--btn-color:#ffd34f" data-state="curious" aria-pressed="false"><span class="btn-title">Curious</span><span class="btn-meta">สงสัย · รอข้อมูล</span></button>
+          <button class="state-btn" style="--btn-color:#ff9d2f" data-state="warning" aria-pressed="false"><span class="btn-title">Warning</span><span class="btn-meta">กังวล · ต้องตรวจสอบ</span></button>
+          <button class="state-btn" style="--btn-color:#ff455d" data-state="error" aria-pressed="false"><span class="btn-title">Error</span><span class="btn-meta">แดง · สั่น · ผิดพลาด</span></button>
+          <button class="state-btn" style="--btn-color:#b98cff" data-state="sleepy" aria-pressed="false"><span class="btn-title">Sleepy</span><span class="btn-meta">พักระบบ · ประหยัดพลังงาน</span></button>
+        </div>
+
+        <div class="state-card" aria-live="polite">
+          <div class="state-card-top"><h3 id="detailTitle">ระบบพร้อมทำงาน</h3><span class="code-badge" id="eventBadge">ready</span></div>
+          <p id="detailText">หายใจเบา ๆ กระพริบตา และแกว่งหางช้า ๆ เพื่อบอกว่าระบบยังออนไลน์อยู่</p>
+        </div>
+
+        <pre class="code-block" aria-label="ตัวอย่าง JavaScript"><code>// ผูกกับสถานะจริงของแอป
+setMascotState('working');
+
+try {
+  await runAITask();
+  setMascotState('success');
+} catch (error) {
+  setMascotState('error');
+}</code></pre>
+      </aside>
+    </section>
+
+    <section class="notes" aria-label="แนวคิดการใช้งาน">
+      <div class="note"><strong>เป็นโค้ดจริง</strong><span>องค์ประกอบทุกชิ้นเป็น SVG จึงเปลี่ยนสี รูปร่าง และจังหวะได้แบบเรียลไทม์</span></div>
+      <div class="note"><strong>สื่อสารมากกว่าสี</strong><span>Error ไม่ได้เปลี่ยนเป็นสีแดงอย่างเดียว แต่มีหูตก ตัวสั่น ตาขมวด และปากคว่ำ</span></div>
+      <div class="note"><strong>พร้อมผูกกับระบบ</strong><span>เรียกฟังก์ชันเดียวจากสถานะ loading, success, warning หรือ exception ของแอปได้ทันที</span></div>
+    </section>
+  </main>
+
+  <script>
+    const states = {
+      idle: { title: 'Idle', thai: 'พร้อมใช้งาน', detail: 'ระบบพร้อมทำงาน', badge: 'ready', text: 'หายใจเบา ๆ กระพริบตา และแกว่งหางช้า ๆ เพื่อบอกว่าระบบยังออนไลน์อยู่' },
+      working: { title: 'Working', thai: 'กำลังประมวลผล', detail: 'AI กำลังทำงาน', badge: 'processing', text: 'วงแหวนหมุน โหนดส่งสัญญาณต่อกัน ตาจดจ่อ และหางขยับเร็วขึ้นตามจังหวะงาน' },
+      success: { title: 'Success', thai: 'ทำงานสำเร็จ', detail: 'ภารกิจเสร็จสมบูรณ์', badge: 'completed', text: 'แมวเด้งดีใจ ตายิ้ม หางสะบัด และเกิดประกายสั้น ๆ เพื่อยืนยันความสำเร็จ' },
+      curious: { title: 'Curious', thai: 'ต้องการข้อมูลเพิ่ม', detail: 'ระบบกำลังสงสัย', badge: 'needs_input', text: 'เอียงหัว ตาข้างหนึ่งโตขึ้น หูตั้งรับข้อมูล และมีเครื่องหมายคำถามลอยขึ้นมา' },
+      warning: { title: 'Warning', thai: 'ควรตรวจสอบ', detail: 'พบสิ่งที่ต้องระวัง', badge: 'warning', text: 'เปลี่ยนเป็นสีส้ม หูเอนไปด้านหลัง ปากกังวล และวงแหวนกะพริบช้า ๆ' },
+      error: { title: 'Error', thai: 'เกิดข้อผิดพลาด', detail: 'ระบบทำงานผิดพลาด', badge: 'exception', text: 'เปลี่ยนเป็นสีแดง ตัวสั่น หูตก ตาขมวด ปากคว่ำ และโหนดกระพริบเป็นสัญญาณฉุกเฉิน' },
+      sleepy: { title: 'Sleepy', thai: 'พักระบบ', detail: 'โหมดประหยัดพลังงาน', badge: 'standby', text: 'ตาปิด หางตก การเคลื่อนไหวช้าลง และมีตัว Z ลอยขึ้นเพื่อสื่อว่าระบบกำลังพัก' }
+    };
+
+    const mascot = document.querySelector('#mascot');
+    const buttons = [...document.querySelectorAll('.state-btn')];
+    const autoToggle = document.querySelector('#autoToggle');
+    const stateTitle = document.querySelector('#stateTitle');
+    const stateThai = document.querySelector('#stateThai');
+    const pillLabel = document.querySelector('#pillLabel');
+    const detailTitle = document.querySelector('#detailTitle');
+    const detailText = document.querySelector('#detailText');
+    const eventBadge = document.querySelector('#eventBadge');
+    const mascotDesc = document.querySelector('#mascotDesc');
+    let autoTimer = null;
+    let currentIndex = 0;
+
+    function setMascotState(nextState) {
+      const state = states[nextState] || states.idle;
+      mascot.dataset.state = nextState in states ? nextState : 'idle';
+      stateTitle.textContent = state.title;
+      stateThai.textContent = state.thai;
+      pillLabel.textContent = state.thai;
+      detailTitle.textContent = state.detail;
+      detailText.textContent = state.text;
+      eventBadge.textContent = state.badge;
+      mascotDesc.textContent = `โลโก้แมวศูนย์ควบคุม AI อยู่ในสถานะ ${state.thai}`;
+      currentIndex = Object.keys(states).indexOf(mascot.dataset.state);
+      buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.state === mascot.dataset.state)));
+      window.dispatchEvent(new CustomEvent('mascotstatechange', { detail: { state: mascot.dataset.state } }));
+    }
+
+    window.setMascotState = setMascotState;
+
+    buttons.forEach(button => {
+      button.addEventListener('click', () => {
+        stopAuto();
+        setMascotState(button.dataset.state);
+      });
+    });
+
+    function startAuto() {
+      autoToggle.setAttribute('aria-pressed', 'true');
+      autoTimer = window.setInterval(() => {
+        const keys = Object.keys(states);
+        currentIndex = (currentIndex + 1) % keys.length;
+        setMascotState(keys[currentIndex]);
+      }, 2800);
+    }
+
+    function stopAuto() {
+      window.clearInterval(autoTimer);
+      autoTimer = null;
+      autoToggle.setAttribute('aria-pressed', 'false');
+    }
+
+    autoToggle.addEventListener('click', () => autoTimer ? stopAuto() : startAuto());
+  </script>
+</body>
+</html>
